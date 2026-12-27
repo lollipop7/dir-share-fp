@@ -46,7 +46,7 @@ iPhone 用 Safari 打开 `http://127.0.0.1:8090`：
 - **挂载目录**：从 `/` 一层层点进去（`进入` / `上一层`），到目标目录点「**挂到当前目录**」，立刻生效
 - **启动 / 停止**、**切只读/可写**
 - **改账号密码**：保存后客户端重登一次
-- **切目录模式**：自定义 / 容器根 `/` / 工作区+文稿 / 文稿 / `.dsh` 配置
+- **切目录模式**：自定义 / **快捷方式导航** / 容器根 `/` / 工作区+文稿 / 文稿 / `.dsh` 配置
 - **局域网直连**：列出本机 WiFi IP 的带密码直连地址，一键复制
 
 面板只绑 `127.0.0.1`，**只有这台 iPhone 能打开**，同 WiFi 的其他设备打不开（安全）。
@@ -71,7 +71,26 @@ WebDAV  http://mt:mt@192.168.1.50:8081
 - Mac：访达 →「前往 → 连接服务器」→ 填 WebDAV 地址
 - 连不上：**iPhone 设置 → 大肥鱼 → 本地网络 → 打开开关**（iOS 14+ 要这个权限）
 
-### 4. 用哪个 App 连
+### 4. 快捷方式导航（根目录下摆一排「门」）
+
+面板「切目录模式」→「**快捷方式导航**」，连上去的根目录里就直接多出几个入口：
+
+```
+工作台/         → $DSH_HOME/bot/workspace
+文稿/           → Documents
+DSH 配置/       → $DSH_HOME
+App 容器根/     → /
+```
+
+点进去就是真实目录，**能正常读写**，不用为了看另一个目录来回改挂载。想增减入口就改 `dir-share.json` 里的 `links`：
+
+```json
+"links": [{ "name": "工作台", "path": "/…/bot/workspace" }]
+```
+
+（留空会自动按「工作台 / 文稿 / DSH 配置 / App 容器根」生成，只保留真实存在的。）
+
+### 5. 用哪个 App 连
 
 iPhone 自带「文件」**不支持** FTP/WebDAV，要装：**FE File Explorer / Documents / Owlfiles**，新建 FTP 连接后填地址、端口、账号、密码。
 
@@ -98,6 +117,7 @@ iPhone 自带「文件」**不支持** FTP/WebDAV，要装：**FE File Explorer 
 {
   "mode": "custom",
   "rootPath": "/…/bot/workspace",
+  "links": [],
   "ftpPort": 2121,
   "davPort": 8081,
   "adminPort": 8090,
@@ -111,7 +131,7 @@ iPhone 自带「文件」**不支持** FTP/WebDAV，要装：**FE File Explorer 
 }
 ```
 
-`mode` 取值：`custom`（用 `rootPath`）/ `fsroot`（容器根 `/`）/ `both`（工作区+文稿）/ `workspace` / `documents` / `root`（`.dsh` 配置）。
+`mode` 取值：`custom`（用 `rootPath`）/ `links`（快捷方式导航，用 `links` 数组）/ `fsroot`（容器根 `/`）/ `both`（工作区+文稿）/ `workspace` / `documents` / `root`（`.dsh` 配置）。
 
 旧版本配置会自动迁移（账号密码、模式、自定义根目录都会补上默认值）。
 
@@ -124,7 +144,7 @@ iPhone 自带「文件」**不支持** FTP/WebDAV，要装：**FE File Explorer 
 - FTP 是纯 Node 自实现（主动/被动、LIST/MLSD/RETR/STOR/DELE/RNFR…），WebDAV 用 `http` 模块实现 PROPFIND/GET/PUT/MKCOL/MOVE/DELETE/LOCK
 - 两套服务都 `listen(port, '0.0.0.0')`，所以本机和局域网都能连；面板 `listen(port, '127.0.0.1')`
 - 局域网地址来自 `os.networkInterfaces()`，已排除蜂窝/隧道/APIPA（`169.254.x`），`en0` 优先
-- 路径根由 `mode` 决定，`custom` 用 `rootPath`，切换时改写 `cfg` 并 `setCustomRoot`
+- 路径根由 `mode` 决定，`custom` 用 `rootPath`，`links` 用 `links` 数组（每项一个中文入口），切换时改写 `cfg` 并 `setCustomRoot` / `setLinks`
 
 ## 许可
 
