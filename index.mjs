@@ -14,7 +14,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { createShare, lanAddresses, setCustomRoot, WORKSPACE, HOME_ROOT, SDCARD } from './lib/server.mjs'
+import { createShare, lanAddresses, setCustomRoot, setLinks, WORKSPACE, HOME_ROOT, SDCARD } from './lib/server.mjs'
 import { startAdmin } from './lib/admin.mjs'
 
 export const name = 'dir-share'
@@ -37,8 +37,10 @@ const DEFAULTS = {
   // 默认 'custom'：挂一个指定目录，默认就是大肥鱼工作台
   //   <容器>/Library/Application Support/dsh-ios/root/home/dsh/.dsh/bot/workspace
   // 找不到就依次回退（见 pickRoot），不会给个空壳。
-  mode: 'custom',      // custom | fsroot | both | workspace | documents | root(.dsh)
+  mode: 'custom',      // custom | links | fsroot | both | workspace | documents | root(.dsh)
   rootPath: '',
+  // 快捷方式导航：根目录下摆一排「门」，去哪个目录点哪个
+  links: [],
   // 后台面板：独立端口，只绑 127.0.0.1，手机浏览器直接开 http://127.0.0.1:8090
   adminPort: 8090,
   adminEnabled: true,
@@ -61,6 +63,23 @@ const MODE_LABEL = {
   both: '工作区 + 文稿',
   documents: '文稿（Documents）',
   fsroot: 'App 容器根（/）',
+  links: '快捷方式导航（多目录入口）',
+}
+
+/** 快捷方式导航的默认入口：只留真实存在的。 */
+function defaultLinks() {
+  const home = process.env.DSH_HOME || HOME_ROOT
+  const cands = [
+    ['工作台', path.join(home, 'bot', 'workspace')],
+    ['文稿', SDCARD],
+    ['DSH 配置', home],
+    ['App 容器根', '/'],
+  ]
+  const out = []
+  for (const [name, p] of cands) {
+    try { if (fs.statSync(p).isDirectory()) out.push({ name, path: path.resolve(p) }) } catch {}
+  }
+  return out
 }
 
 function loadConfig() {
@@ -172,7 +191,14 @@ function writeNote(cfg, share) {
     '  电脑：Windows 资源管理器「映射网络驱动器」填 WebDAV 地址；',
     '        Mac 访达「前往 → 连接服务器」填 WebDAV 地址。',
     '',
-    '【六、常见问题】',
+    '【六、快捷方式导航（想一次看多个目录就开这个）】',
+    '  面板「切目录模式」→「快捷方式导航」，根目录下会直接多出几个入口：',
+    ...(cfg.links && cfg.links.length
+      ? cfg.links.map((x) => `    · ${x.name}  →  ${x.path}`)
+      : ['    （还没生成，切一次模式就会自动建）']),
+    '  点进去就是真实目录，可以正常读写；不用来回改挂载。',
+    '',
+    '【七、常见问题】',
     '  · 目录是空的：面板里「挂载目录」点进你要的目录 → 「挂到当前目录」。',
     '  · 端口变了：本文件里的数字就是当前真实端口（被占会自动 +1）。',
     '  · 连不上：先看面板状态是不是「已启动」。',
@@ -234,7 +260,7 @@ async function refresh(){
 refresh()
 </script>`
 
-const MODE_ORDER = ['custom', 'fsroot', 'both', 'workspace', 'documents', 'root']
+const MODE_ORDER = ['custom', 'links', 'fsroot', 'both', 'workspace', 'documents', 'root']
 
 export default class DirShare {
   static inject = ['connection']
@@ -246,6 +272,11 @@ export default class DirShare {
       saveConfig(cfg)
     }
     setCustomRoot(cfg.rootPath)
+    if (!Array.isArray(cfg.links) || !cfg.links.length) {
+      cfg.links = defaultLinks()
+      saveConfig(cfg)
+    }
+    setLinks(cfg.links)
     const share = createShare(cfg)
 
     const bump = async () => {
@@ -276,6 +307,7 @@ export default class DirShare {
       share.cfg.mode = m
       if (m === 'custom' && !cfg.rootPath) cfg.rootPath = pickRoot(cfg)
       setCustomRoot(cfg.rootPath)
+      setLinks(Array.isArray(cfg.links) && cfg.links.length ? cfg.links : defaultLinks())
       saveConfig(cfg)
       writeNote(cfg, share)
     }
