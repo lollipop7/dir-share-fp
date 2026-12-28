@@ -1,0 +1,48 @@
+name: publish-package
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish tgz as Release and add download link to README
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          curl -fsSL -o dsh-dir-share-2.3.0.tgz "https://aka.doubaocdn.com/s/R1BgGyyzC6"
+          ls -l dsh-dir-share-2.3.0.tgz
+          tar -tzf dsh-dir-share-2.3.0.tgz
+          python3 - <<'PY'
+          import io
+          p = 'README.md'
+          s = io.open(p, encoding='utf-8').read()
+          blk = '''## 下载安装包
+
+直接下载（不用看源码）：
+
+**https://github.com/lollipop7/dir-share-fp/releases/latest/download/dsh-dir-share-2.3.0.tgz**
+
+在大肥鱼「插件 → 从 URL 安装」里填上面这个链接就行。
+
+---
+
+'''
+          if 'releases/latest/download' not in s:
+              io.open(p, 'w', encoding='utf-8').write(blk + s)
+              print('README updated')
+          else:
+              print('README already has link')
+          PY
+          gh release delete v2.3.0 --yes --cleanup-tag || true
+          gh release create v2.3.0 dsh-dir-share-2.3.0.tgz --title "dsh-dir-share 2.3.0" --notes "大肥鱼文件管理插件 2.3.0：iOS 观感单页面，Safari 打开 http://127.0.0.1:8081 免密码，可浏览/下载/上传/单个删/批量删/按名字大小时间排序，文本文件在线查看编辑。安装：插件里从 URL 安装下面的 tgz。"
+          git config user.name "dir-share bot"
+          git config user.email "bot@users.noreply.github.com"
+          git rm -q --ignore-unmatch .github/workflows/publish.yml
+          git rm -q --ignore-unmatch .github/publish-trigger.txt
+          git add -A
+          git diff --cached --quiet || (git commit -m "docs: add release download link to README" && git push)
