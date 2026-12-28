@@ -1,0 +1,25 @@
+name: sync-source
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull 2.3.0 source zip and commit
+        run: |
+          set -e
+          curl -fsSL -o /tmp/src.zip "https://aka.doubaocdn.com/s/iTlvhIuLbF"
+          unzip -q /tmp/src.zip -d /tmp/src
+          rsync -a /tmp/src/dir-share-fp/ ./ --exclude '.github'
+          git config user.name "dir-share bot"
+          git config user.email "bot@users.noreply.github.com"
+          git rm -q --ignore-unmatch lib/admin.mjs
+          git rm -q --ignore-unmatch .github/workflows/sync-source.yml
+          git rm -q --ignore-unmatch .github/sync-trigger.txt
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo nothing-to-commit; else git commit -m "feat: dsh-dir-share 2.3.0 - iOS-look single page file manager (text view/edit, upload, multi-delete, sort, no auth)" && git push; fi
