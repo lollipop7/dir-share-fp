@@ -1,10 +1,10 @@
 {
   "name": "dsh-dir-share",
-  "version": "2.1.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "main": "index.mjs",
-  "description": "大肥鱼（Fish Pocket）文件管理：单页面浏览/下载/上传/单个删/批量多选删/按名字·大小·时间排序；只绑 127.0.0.1，无 FTP / 无局域网 / 无面板",
+  "description": "大肥鱼（Fish Pocket）文件管理：Safari 打开 http://127.0.0.1:8081 免密码，能看目录、点着下载、上传、单个删、批量删、按名字/大小/时间排序，文本文件可在线查看编辑",
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

@@ -18,8 +18,8 @@ export const name = 'dir-share'
 const DSH_HOME = process.env.DSH_HOME || HOME_ROOT
 const CONFIG_FILE = process.env.DIR_SHARE_CONFIG || path.join(DSH_HOME, 'dir-share.json')
 
-// 配置版本：6 = 极简版（只有单页面文件管理，去掉 FTP / 局域网 / 后台面板）
-const SCHEMA = 6
+// 配置版本：7 = 本机自用不弹登录框（authEnabled=false）；6 之前是有账号密码的极简版
+const SCHEMA = 7
 
 const DEFAULTS = {
   mode: 'custom',
@@ -28,6 +28,8 @@ const DEFAULTS = {
   // 只绑回环：手机之外的设备连不上，也没有 FTP 端口
   bindHost: '127.0.0.1',
   absMode: true,
+  // 只绑 127.0.0.1，本来就是自己手机上用，不做认证、不弹登录框
+  authEnabled: false,
   ftpEnabled: false,
   adminEnabled: false,
   user: 'mt',
@@ -46,6 +48,7 @@ function loadConfig() {
     // 从旧版（有 FTP / 面板 / 局域网）升上来：一律关掉，只留单页面。
     cfg.bindHost = '127.0.0.1'
     cfg.absMode = true
+    cfg.authEnabled = false
     cfg.ftpEnabled = false
     cfg.adminEnabled = false
     cfg.user = cfg.user || DEFAULTS.user
