@@ -1,3 +1,13 @@
+## 下载安装包
+
+直接下载（不用看源码）：
+
+**https://github.com/lollipop7/dir-share-fp/releases/latest/download/dsh-dir-share-2.3.0.tgz**
+
+在大肥鱼「插件 → 从 URL 安装」里填上面这个链接就行。
+
+---
+
 # dsh-dir-share · 大肥鱼（Fish Pocket）文件管理
 
 **一个网页，管你手机里大肥鱼沙盒的文件：进去看、点着下载、不要的一键删。**
